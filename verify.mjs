@@ -82,6 +82,26 @@ try {
       await context.close();
     }
   }
+  const lookup = await browser.newPage();
+  try {
+    for (const [id, status, label] of [
+      [rows[0].id, 200, 'Delivery confirmed'],
+      [rows[1].id, 404, 'Delivery unverified'],
+      [randomUUID(), 404, 'Delivery unverified'],
+    ]) {
+      await lookup.goto(base);
+      await lookup.getByLabel('Look up test ID', {exact: true}).fill(id);
+      const [response] = await Promise.all([
+        lookup.waitForResponse(base + '/receipt?id=' + id),
+        lookup.getByRole('button', {name: 'Check receipt'}).click(),
+      ]);
+      assert.equal(response.status(), status);
+      await lookup.getByText(label, {exact: true}).waitFor();
+      if (status === 200) assert.equal(await lookup.locator('code').textContent(), id);
+    }
+  } finally {
+    await lookup.close();
+  }
   const note = 'The mobile case deliberately suppresses delivery. In a pilot, check routing, provider logs and CRM ingestion with the agency, then confirm the retest ID at the destination.';
   await writeFile(new URL('report.md', evidence), [
     '# Synthetic quote form verification',
