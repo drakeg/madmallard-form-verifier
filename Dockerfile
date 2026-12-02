@@ -5,7 +5,7 @@ ENV HOST=0.0.0.0
 USER node
 CMD ["node", "demo.mjs"]
 
-FROM mcr.microsoft.com/playwright:v1.65.1-noble AS verify
+FROM mcr.microsoft.com/playwright:v1.65.2-noble AS verify
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --ignore-scripts
