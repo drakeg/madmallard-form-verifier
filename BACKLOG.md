@@ -5,4 +5,4 @@
 3. Validate the $249 price with an authorized pilot and record actual labor.
 4. Evaluate a configurable agency runner after learning which form and receipt variations recur.
 
-5. White-label configuration: shared deployment name, colors, logo/favicon and support details implemented; owner bootstrap and sign-in implemented; next, owner-only GUI for persisted branding settings.
+5. White-label configuration: shared deployment name, colors, logo/favicon and support details implemented; owner bootstrap and sign-in implemented; owner-only GUI and export implemented; next, direct image upload and on-demand branded report generation from the GUI.
