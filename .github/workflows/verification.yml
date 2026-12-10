@@ -14,7 +14,15 @@ jobs:
             http://127.0.0.1:8098/ | grep -F '<h1>Quote form demo</h1>'
       - run: mkdir -p evidence
       - run: DEMO_UID=$(id -u) DEMO_GID=$(id -g) docker compose run --build --rm verify
+      - name: Verify a second brand
+        run: |
+          mkdir -p evidence-branded
+          BRAND_FILE=./tests/brand.json EVIDENCE_DIR=./evidence-branded DEMO_UID=$(id -u) DEMO_GID=$(id -g) docker compose run --rm verify
       - uses: actions/upload-artifact@v7
         with:
           name: synthetic-delivery-evidence
           path: evidence/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: white-label-delivery-evidence
+          path: evidence-branded/

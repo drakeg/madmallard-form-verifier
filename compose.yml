@@ -6,6 +6,8 @@ services:
     init: true
     ports:
       - "${DEMO_BIND:-0.0.0.0}:${DEMO_PORT:-8098}:8098"
+    volumes:
+      - ${BRAND_FILE:-./brand.json}:/app/brand.json:ro
   verify:
     build:
       context: .
@@ -15,4 +17,5 @@ services:
     shm_size: 256mb
     user: "${DEMO_UID:-1000}:${DEMO_GID:-1000}"
     volumes:
-      - ./evidence:/app/evidence
+      - ${EVIDENCE_DIR:-./evidence}:/app/evidence
+      - ${BRAND_FILE:-./brand.json}:/app/brand.json:ro

@@ -1,6 +1,6 @@
 # Mad Mallard Form Verifier
 
-[![Node.js](https://img.shields.io/badge/Node.js-runtime-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/) [![Playwright](https://img.shields.io/badge/Playwright-1.65.1-2EAD33)](https://playwright.dev/) [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](compose.yml)
+[![Node.js](https://img.shields.io/badge/Node.js-runtime-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/) [![Playwright](https://img.shields.io/badge/Playwright-1.65.2-2EAD33)](https://playwright.dev/) [![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](compose.yml)
 
 [![Browser verification](https://github.com/drakeg/madmallard-form-verifier/actions/workflows/verification.yml/badge.svg)](https://github.com/drakeg/madmallard-form-verifier/actions/workflows/verification.yml) [![License](https://img.shields.io/github/license/drakeg/madmallard-form-verifier)](LICENSE) [![Issues](https://img.shields.io/github/issues/drakeg/madmallard-form-verifier)](https://github.com/drakeg/madmallard-form-verifier/issues) [![Pull requests](https://img.shields.io/github/issues-pr/drakeg/madmallard-form-verifier)](https://github.com/drakeg/madmallard-form-verifier/pulls)
 
@@ -28,6 +28,12 @@ DEMO_UID=$(id -u) DEMO_GID=$(id -g) docker compose run --build --rm verify
 ```
 
 Open `evidence/report.html` for a single file with embedded screenshots. Open `evidence/report.pdf` for a ready-to-share PDF generated from the same report. The Markdown report and individual PNGs are also in `evidence/`. The script starts its own isolated synthetic server and attempts two valid submissions. The desktop case confirms a matching record. The mobile case deliberately drops delivery. The missing-field case checks that the browser blocks the POST. On a Node.js host you can also run `npm ci`, `npx playwright install chromium`, and `npm test`.
+
+## White-label configuration
+
+Edit a copy of `brand.json` with your product name, primary and header colors. Both containers read the same profile at startup. The default is Form Verifier with a small Mad Mallard Solutions footer credit. The report title and all browser screenshots use the configured name; HTML and PDF also use the primary color. Choose dark six-digit hex colors with at least 4.5:1 contrast against white.
+
+Use `BRAND_FILE=./customer-brand.json` before both Compose commands to load a custom profile. Restart the demo after modifying the file. Keep the license and upstream notices in distributed packages.
 
 ## Agency pilot
 

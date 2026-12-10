@@ -5,6 +5,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium, devices } from 'playwright';
 import { createDemo } from './demo.mjs';
 
+import { brand, escapeHtml } from './brand.mjs';
+
 const evidence = new URL('./evidence/', import.meta.url);
 await mkdir(evidence, {recursive: true});
 const server = createDemo().listen(0, '127.0.0.1');
@@ -19,6 +21,10 @@ try {
     for (const width of [390, 768, 1024, 1440]) {
       await layout.setViewportSize({width, height: 900});
       await layout.goto(base);
+      assert.equal(await layout.locator('header a').textContent(), brand.name);
+      assert.equal(await layout.title(), 'Quote form demo | ' + brand.name);
+      assert.equal(await layout.locator('header').evaluate(el => getComputedStyle(el).backgroundColor),
+        'rgb(' + brand.header.slice(1).match(/../g).map(c => parseInt(c, 16)).join(', ') + ')');
       assert.equal(await layout.evaluate(() => document.documentElement.scrollWidth), width);
       await layout.keyboard.press('Tab');
       assert.equal(await layout.locator('header a').evaluate(link => link.matches(':focus-visible')), true);
@@ -105,6 +111,7 @@ try {
   const note = 'The mobile case deliberately suppresses delivery. In a pilot, check routing, provider logs and CRM ingestion with the agency, then confirm the retest ID at the destination.';
   await writeFile(new URL('report.md', evidence), [
     '# Synthetic quote form verification',
+    '', escapeHtml(brand.name).replace(/[`*_\[\]\\]/g, character => '&#' + character.charCodeAt(0) + ';'),
     '', '| Case | Test ID | Browser evidence | Delivery | Screenshots |',
     '| --- | --- | --- | --- | --- |', ...rows.map(({name, id, observation, receipt, images}) =>
       `| ${name} | ${id} | ${observation} | ${receipt} | ${images.map((file, index) => `[${index ? 'Receipt' : 'Browser'}](${file})`).join(' · ')} |`), '',
@@ -125,7 +132,7 @@ try {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Synthetic quote form verification</title>
+<title>Synthetic quote form verification | ${escapeHtml(brand.name)}</title>
 <style>
 body{max-width:68rem;margin:2rem auto;padding:0 1rem;color:#102f35;font:1rem/1.5 system-ui,sans-serif}
 h1,h2{font-family:Georgia,serif} h2{text-transform:capitalize}
@@ -136,7 +143,7 @@ figure{margin:0;break-inside:avoid} img{display:block;max-width:100%;max-height:
 figcaption{margin-top:.3rem} @media print{body{margin:0;padding:0}section{break-inside:avoid}}
 </style>
 </head>
-<body><main><h1>Synthetic quote form verification</h1>
+<body><main><p style="font-weight:700;color:${brand.primary}">${escapeHtml(brand.name)}</p><h1>Synthetic quote form verification</h1>
 <p>These results show delivery behavior in the demo receipt store.</p>
 <p>Generated <time datetime="${new Date().toISOString()}">${new Date().toUTCString()}</time></p>
 ${sections.join('')}
@@ -146,6 +153,8 @@ ${sections.join('')}
   try {
     await reportPage.goto(htmlReport.href);
     assert.equal(await reportPage.locator('section').count(), 3);
+    assert.equal(await reportPage.title(), 'Synthetic quote form verification | ' + brand.name);
+    assert.equal(await reportPage.locator('main > p').first().textContent(), brand.name);
     const decoded = await reportPage.locator('img').evaluateAll(images =>
       images.filter(image => image.complete && image.naturalWidth > 0).length);
     assert.equal(decoded, 5);
