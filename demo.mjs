@@ -33,8 +33,8 @@ h2{font-size:1.25rem;line-height:1.25}
 .panel{background:#fff;border:1px solid var(--line);border-radius:1rem;padding:clamp(1.1rem,3vw,1.85rem);min-width:0}
 .panel p{margin-top:.5rem;color:var(--muted)}
 label{display:block;font-weight:650;margin-top:1rem}
-input,select,button,.button{font:inherit;border-radius:.45rem;min-height:44px}
-input,select{width:100%;display:block;margin-top:.3rem;padding:.63rem .75rem;border:1px solid #748c90;background:#fff;color:var(--ink)}
+textarea,input,select,button,.button{font:inherit;border-radius:.45rem;min-height:44px}
+textarea,input,select{width:100%;display:block;margin-top:.3rem;padding:.63rem .75rem;border:1px solid #748c90;background:#fff;color:var(--ink)}
 input[name=id],code{font-family:ui-monospace,monospace}
 code{overflow-wrap:anywhere}
 button,.button{display:inline-flex;align-items:center;justify-content:center;padding:.67rem 1rem;margin-top:1.15rem;cursor:pointer;background:var(--accent);color:#fff;border:1px solid var(--accent);font-weight:675;text-decoration:none}

@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
-import { createServer } from 'node:http';
+import { createDemo } from './demo.mjs';
 import { createOwnerStore, ownerRoutes } from './owner.mjs';
 
 test('owner bootstrap, sign-in, persistence and logout', async () => {
@@ -15,7 +15,7 @@ test('owner bootstrap, sign-in, persistence and logout', async () => {
   try {
     const start = async () => {
       const handler = ownerRoutes(store, (title, body) => title + body);
-      server = createServer((req, res) => handler(req, res, new URL(req.url, 'http://localhost'))).listen(0, '127.0.0.1');
+      server = createDemo({ownerHandler: handler}).listen(0, '127.0.0.1');
       await once(server, 'listening');
       return 'http://127.0.0.1:' + server.address().port;
     };
@@ -34,11 +34,23 @@ test('owner bootstrap, sign-in, persistence and logout', async () => {
     assert.match(setup.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/);
     assert.match(await (await fetch(base + '/admin', {headers: {Cookie: cookie}})).text(), /Owner signed in/);
     assert.equal((await post('/admin/setup', {...credentials, code: store.setupToken})).status, 409);
+    const profile = {name: 'Example & Co.', primary: '#32205d', header: '#24234d', supportEmail: 'help@example.invalid'};
+    assert.equal((await post('/admin/branding', profile)).status, 403);
+    assert.equal((await post('/admin/branding', profile, {Cookie: cookie, Origin: 'https://other.invalid'})).status, 403);
+    assert.equal((await post('/admin/branding', {...profile, primary: '#ffffff'}, {Cookie: cookie})).status, 400);
+    assert.equal(store.getBrand(), null);
+    assert.equal((await post('/admin/branding', profile, {Cookie: cookie})).status, 303);
+    assert.equal(store.getBrand().name, profile.name);
+    assert.match(await (await fetch(base)).text(), /Example &amp; Co\./);
+    assert.equal((await fetch(base + '/admin/brand.json')).status, 403);
+    const exported = await fetch(base + '/admin/brand.json', {headers: {Cookie: cookie}});
+    assert.equal((await exported.json()).name, profile.name);
     await new Promise(resolve => server.close(resolve));
     store.close();
     store = createOwnerStore(path);
     assert.equal(store.setupToken, null);
     base = await start();
+    assert.equal(store.getBrand().name, profile.name);
     assert.match(await (await fetch(base + '/admin')).text(), /Owner sign-in/);
     assert.match(await (await fetch(base + '/admin', {headers: {Cookie: cookie}})).text(), /Owner signed in/);
     assert.equal((await post('/admin/login', {...credentials, password: 'wrong'})).status, 401);

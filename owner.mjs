@@ -3,6 +3,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, chmodSync } from 'node:fs';
 import { dirname } from 'node:path';
 
+import { brand, escapeHtml, validateBrand, setBrand } from './brand.mjs';
+
 const hash = value => createHash('sha256').update(value).digest('hex');
 const token = () => randomBytes(32).toString('hex');
 const equal = (a, b) => timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)));
@@ -16,6 +18,10 @@ export function createOwnerStore(path) {
     CREATE TABLE IF NOT EXISTS owner (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       username TEXT NOT NULL, salt TEXT NOT NULL, password_hash TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS branding (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      profile TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY, expires INTEGER NOT NULL
@@ -47,25 +53,37 @@ export function createOwnerStore(path) {
   const valid = value => /^[a-f0-9]{64}$/.test(value) && Boolean(
     db.prepare('SELECT token_hash FROM sessions WHERE token_hash=? AND expires>?').get(hash(value), Math.floor(Date.now() / 1000)));
   const revoke = value => db.prepare('DELETE FROM sessions WHERE token_hash=?').run(hash(value));
-  return {hasOwner, setupToken, create, authenticate, session, valid, revoke, close: () => db.close()};
+  const getBrand = () => {
+    const row = db.prepare('SELECT profile FROM branding WHERE id=1').get();
+    return row ? validateBrand(JSON.parse(row.profile)) : null;
+  };
+  const saveBrand = profile => {
+    const validated = validateBrand(profile);
+    db.prepare('INSERT INTO branding VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET profile=excluded.profile')
+      .run(JSON.stringify(validated));
+    return validated;
+  };
+  return {hasOwner, setupToken, create, authenticate, session, valid, revoke, getBrand, saveBrand, close: () => db.close()};
 }
 
 function readCookie(req) {
   return (req.headers.cookie || '').match(/(?:^|;\s*)fv_owner=([a-f0-9]{64})(?:;|$)/)?.[1] || '';
 }
 
-async function readForm(req) {
+async function readForm(req, limit = 8192) {
   let size = 0;
   const chunks = [];
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 8192) return null;
+    if (size > limit) return null;
     chunks.push(chunk);
   }
   return new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
 }
 
 export function ownerRoutes(store, page, {secureCookie = false} = {}) {
+  const stored = store.getBrand();
+  if (stored) setBrand(stored);
   let failed = 0;
   let blockedUntil = 0;
   const cookie = (value, age) => `fv_owner=${value}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=${age}${secureCookie ? '; Secure' : ''}`;
@@ -84,8 +102,29 @@ export function ownerRoutes(store, page, {secureCookie = false} = {}) {
     };
     const existing = store.hasOwner();
     const current = readCookie(req);
+    if (req.method === 'GET' && url.pathname === '/admin/brand.json') {
+      if (!store.valid(current)) return send(403, 'Sign-in required', '<a href="/admin">Sign in</a>');
+      res.writeHead(200, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
+        'Content-Disposition': 'attachment; filename="brand.json"', 'X-Content-Type-Options': 'nosniff'})
+        .end(JSON.stringify(brand, null, 2) + '\n');
+      return true;
+    }
+    const editor = () => `<section class="panel result"><h2>Owner signed in</h2>
+      <form method="post" action="/admin/branding">
+        <label for="brand-name">Product name</label><input id="brand-name" name="name" value="${escapeHtml(brand.name)}" required maxlength="80">
+        <label for="brand-primary">Primary color</label><input id="brand-primary" name="primary" type="color" value="${brand.primary}" required>
+        <label for="brand-header">Header color</label><input id="brand-header" name="header" type="color" value="${brand.header}" required>
+        <label for="brand-support">Support email</label><input id="brand-support" name="supportEmail" type="email" value="${escapeHtml(brand.supportEmail)}" maxlength="254">
+        <details><summary>Logo and favicon (PNG data URLs)</summary>
+        <label for="brand-logo">Logo</label><textarea id="brand-logo" name="logo" maxlength="350000" rows="3">${escapeHtml(brand.logo)}</textarea>
+        <label for="brand-favicon">Favicon (optional)</label><textarea id="brand-favicon" name="favicon" maxlength="350000" rows="3">${escapeHtml(brand.favicon === brand.logo ? '' : brand.favicon)}</textarea></details>
+        <p>Colors must have at least 4.5:1 contrast against white.</p>
+        <button>Save branding</button>
+      </form>
+      <p><a href="/admin/brand.json">Download report branding profile</a></p>
+      <form method="post" action="/admin/logout"><button>Sign out</button></form></section>`;
     if (req.method === 'GET' && url.pathname === '/admin') {
-      if (store.valid(current)) return send(200, 'Owner administration', '<section class="panel result"><h2>Owner signed in</h2><p>Branding settings will be available here.</p><form method="post" action="/admin/logout"><button>Sign out</button></form></section>');
+      if (store.valid(current)) return send(200, 'Owner administration', editor());
       const title = existing ? 'Owner sign-in' : 'Set up owner';
       return send(200, title, `<section class="panel result"><form method="post" action="/admin/${existing ? 'login' : 'setup'}">
         ${existing ? '' : '<label for="code">One-time setup code</label><input id="code" name="code" required autocomplete="off">'}
@@ -97,6 +136,23 @@ export function ownerRoutes(store, page, {secureCookie = false} = {}) {
     const origin = req.headers.origin;
     if (!origin || !['http://' + req.headers.host, 'https://' + req.headers.host].includes(origin)) {
       return send(403, 'Request rejected', '<p>Submit the form from this site.</p>');
+    }
+    if (url.pathname === '/admin/branding') {
+      if (!store.valid(current)) return send(403, 'Sign-in required', '<a href="/admin">Sign in</a>');
+      const fields = await readForm(req, 2200000);
+      if (!fields) return send(413, 'Request too large', '');
+      if (!store.valid(current)) return send(403, 'Sign-in required', '<a href="/admin">Sign in</a>');
+      const profile = Object.fromEntries(['name', 'primary', 'header', 'supportEmail', 'logo', 'favicon']
+        .map(key => [key, fields.get(key) || '']));
+      let validated;
+      try {
+        validated = validateBrand(profile);
+      } catch (error) {
+        return send(400, 'Invalid branding', '<p>' + escapeHtml(error.message) + '</p>' + editor());
+      }
+      setBrand(store.saveBrand(validated));
+      redirect(res, '/admin');
+      return true;
     }
     if (url.pathname === '/admin/logout') {
       store.revoke(current);

@@ -2,9 +2,6 @@ import { readFileSync } from 'node:fs';
 
 const config = JSON.parse(readFileSync(new URL('./brand.json', import.meta.url), 'utf8'));
 
-if (typeof config.name !== 'string' || !config.name.trim() || config.name.length > 80 || /[\x00-\x1f\x7f]/.test(config.name)) {
-  throw new Error('Brand name must contain 1–80 printable characters');
-}
 
 function darkColor(value, key) {
   if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)) {
@@ -47,16 +44,27 @@ function supportEmail(value) {
   return value;
 }
 
-const logo = pngData(config.logo, 'logo');
+export function validateBrand(config) {
+  if (typeof config.name !== 'string' || !config.name.trim() || config.name.length > 80 || /[\x00-\x1f\x7f]/.test(config.name)) {
+    throw new Error('Brand name must contain 1–80 printable characters');
+  }
 
-export const brand = Object.freeze({
-  name: config.name.trim(),
-  primary: darkColor(config.primary, 'primary'),
-  header: darkColor(config.header, 'header'),
-  logo,
-  favicon: pngData(config.favicon, 'favicon') || logo,
-  supportEmail: supportEmail(config.supportEmail),
-});
+  const logo = pngData(config.logo, 'logo');
+  return Object.freeze({
+    name: config.name.trim(),
+    primary: darkColor(config.primary, 'primary'),
+    header: darkColor(config.header, 'header'),
+    logo,
+    favicon: pngData(config.favicon, 'favicon') || logo,
+    supportEmail: supportEmail(config.supportEmail),
+  });
+}
+
+export let brand = validateBrand(config);
+
+export function setBrand(profile) {
+  brand = validateBrand(profile);
+}
 
 export function escapeHtml(value) {
   return value.replace(/[&<>"']/g, character => ({

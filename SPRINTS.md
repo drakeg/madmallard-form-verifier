@@ -11,4 +11,4 @@ Use the [pilot run sheet](PILOT.md) to capture scope, the five-submission allowa
 
 ## Sprint 2 · White-label delivery
 
-Acceptance: one profile supplies the app and evidence reports, with an alternative profile exercised in CI. The shared profile includes optional embedded PNG logo, favicon and support email. Owner setup and sign-in persist in SQLite. Editing the branding profile from the authenticated GUI remains next.
+Acceptance: one profile supplies the app and evidence reports, with an alternative profile exercised in CI. The shared profile includes optional embedded PNG logo, favicon and support email. Owner setup and sign-in persist in SQLite. Owners can edit and export persisted branding from the authenticated GUI. Direct PNG upload and on-demand report generation remain next.

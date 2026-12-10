@@ -33,11 +33,11 @@ Open `evidence/report.html` for a single file with embedded screenshots. Open `e
 
 Open `/admin` on the running demo. For the first setup, obtain the one-time code from `docker compose logs demo`, then choose a username and a password of at least 12 characters. Setup closes once the owner exists. The account and session hashes are stored in SQLite in the named `owner-data` volume. Back up this volume and keep setup logs private.
 
-The owner page currently supports sign-in and sign-out. Use a trusted LAN for HTTP testing. For deployment behind an HTTPS reverse proxy, preserve the external Host header and set `ADMIN_SECURE_COOKIE=1` in the Compose environment. Use the persistent Node/Docker service for owner administration.
+The owner page supports sign-in, sign-out, and editing the installation’s brand. Save changes to apply them immediately and persist them across restarts. Use **Download report branding profile** to export the same settings as JSON. Place the exported file alongside Compose and use the existing brand-file option for report generation. Existing deployments retain their file profile until an owner saves a database override. Use a trusted LAN for HTTP testing. For deployment behind an HTTPS reverse proxy, preserve the external Host header and set `ADMIN_SECURE_COOKIE=1` in the Compose environment. Use the persistent Node/Docker service for owner administration.
 
 ## White-label configuration
 
-Edit a copy of `brand.json` with your product name, primary and header colors. Both containers read the same profile at startup. The default is Form Verifier with a small Mad Mallard Solutions footer credit. The report title and all browser screenshots use the configured name; HTML and PDF also use the primary color. Choose dark six-digit hex colors with at least 4.5:1 contrast against white.
+Use the owner administration GUI to edit the running demo's name, colors, logo, favicon and support email. The standalone runner can use the exported profile. You can also edit a copy of `brand.json` for initial deployment. The default is Form Verifier with a small Mad Mallard Solutions footer credit. The report title and all browser screenshots use the configured name; HTML and PDF also use the primary color. Choose dark six-digit hex colors with at least 4.5:1 contrast against white.
 
 Optional profile fields:
 
