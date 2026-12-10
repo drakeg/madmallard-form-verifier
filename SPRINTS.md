@@ -8,3 +8,7 @@ The initial GitHub Actions browser run passed all three cases and uploaded the s
 Acceptance requires a signed-off scope, a named confirmation contact and an agency-reviewed evidence report with a retest record when applicable.
 
 Use the [pilot run sheet](PILOT.md) to capture scope, the five-submission allowance, destination evidence, and the outcome of one retest.
+
+## Sprint 2 · White-label delivery
+
+Acceptance: one profile supplies the app and evidence reports, with an alternative profile exercised in CI. Follow up with logo, favicon and administrative configuration.

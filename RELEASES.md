@@ -14,3 +14,5 @@ The demo uses a lightweight Node.js container and CI checks the published HTTP p
 Verification exports a printable HTML report with embedded screenshots.
 
 Verification generates a ready-to-share PDF alongside the HTML and Markdown reports.
+
+Shared white-label name and colors for the demo and evidence reports.

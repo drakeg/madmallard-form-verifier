@@ -3,20 +3,22 @@ import { pathToFileURL } from 'node:url';
 import { createServer } from 'node:http';
 import { parse } from 'node:querystring';
 
+import { brand, escapeHtml } from './brand.mjs';
+
 const page = (title, body) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title} | Mad Mallard Form Verifier</title>
+<title>${title} | ${escapeHtml(brand.name)}</title>
 <style>
-:root{color-scheme:light;--ink:#102f35;--muted:#455e64;--line:#ccd8d8;--accent:#116258}
+:root{color-scheme:light;--ink:#102f35;--muted:#455e64;--line:#ccd8d8;--accent:${brand.primary}}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:#f2f6f4;color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
-a{color:#0b594e;text-underline-offset:.2em}
+a{color:var(--accent);text-underline-offset:.2em}
 :focus-visible{outline:3px solid #2861a2;outline-offset:3px}
-header{background:#102f35;color:#fff;border-bottom:4px solid #8bd0b6}
-header a{display:inline-block;color:inherit;font-weight:750;text-decoration:none;padding-block:.9rem}
+header{background:${brand.header};color:#fff;border-bottom:4px solid var(--accent)}
+header a{overflow-wrap:anywhere;display:inline-block;color:inherit;font-weight:750;text-decoration:none;padding-block:.9rem}
 header a:focus-visible{outline-color:#fff;outline-offset:-3px}
 .wrap{width:min(100% - 2rem,68rem);margin-inline:auto}
 main{padding-block:clamp(2rem,6vw,4.5rem)}
@@ -34,8 +36,8 @@ input,select{width:100%;display:block;margin-top:.3rem;padding:.63rem .75rem;bor
 input[name=id],code{font-family:ui-monospace,monospace}
 code{overflow-wrap:anywhere}
 button,.button{display:inline-flex;align-items:center;justify-content:center;padding:.67rem 1rem;margin-top:1.15rem;cursor:pointer;background:var(--accent);color:#fff;border:1px solid var(--accent);font-weight:675;text-decoration:none}
-button:hover,.button:hover{background:#0b4e45;color:#fff}
-.secondary button{background:#fff;color:#0b594e}
+button:hover,.button:hover{background:var(--accent);filter:brightness(.88);color:#fff}
+.secondary button{background:#fff;color:var(--accent)}
 .secondary button:hover{background:#e2f2eb}
 .result{margin-top:1.5rem;max-width:39rem}
 .status{display:inline-block;border-radius:.3rem;padding:.2rem .55rem;font-weight:700;background:#e3edf7;color:#23496f}
@@ -44,8 +46,9 @@ button:hover,.button:hover{background:#0b4e45;color:#fff}
 </style>
 </head>
 <body>
-<header><div class="wrap"><a href="/">Mad Mallard Form Verifier</a></div></header>
+<header><div class="wrap"><a href="/">${escapeHtml(brand.name)}</a></div></header>
 <main class="wrap"><h1>${title}</h1>${body}</main>
+<footer class="wrap" style="padding-bottom:1.5rem;color:var(--muted);font-size:.85rem">Software by Mad Mallard Solutions</footer>
 </body>
 </html>`;
 
