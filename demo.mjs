@@ -11,6 +11,7 @@ const page = (title, body) => `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} | ${escapeHtml(brand.name)}</title>
+${brand.favicon ? `<link rel="icon" type="image/png" href="${brand.favicon}">` : ''}
 <style>
 :root{color-scheme:light;--ink:#102f35;--muted:#455e64;--line:#ccd8d8;--accent:${brand.primary}}
 *,*::before,*::after{box-sizing:border-box}
@@ -18,7 +19,8 @@ body{margin:0;background:#f2f6f4;color:var(--ink);font:1rem/1.55 system-ui,sans-
 a{color:var(--accent);text-underline-offset:.2em}
 :focus-visible{outline:3px solid #2861a2;outline-offset:3px}
 header{background:${brand.header};color:#fff;border-bottom:4px solid var(--accent)}
-header a{overflow-wrap:anywhere;display:inline-block;color:inherit;font-weight:750;text-decoration:none;padding-block:.9rem}
+header a{overflow-wrap:anywhere;display:inline-flex;align-items:center;gap:.65rem;max-width:100%;color:inherit;font-weight:750;text-decoration:none;padding-block:.9rem}
+header img{width:auto;height:2rem;max-width:5rem;object-fit:contain}
 header a:focus-visible{outline-color:#fff;outline-offset:-3px}
 .wrap{width:min(100% - 2rem,68rem);margin-inline:auto}
 main{padding-block:clamp(2rem,6vw,4.5rem)}
@@ -46,9 +48,9 @@ button:hover,.button:hover{background:var(--accent);filter:brightness(.88);color
 </style>
 </head>
 <body>
-<header><div class="wrap"><a href="/">${escapeHtml(brand.name)}</a></div></header>
+<header><div class="wrap"><a href="/">${brand.logo ? `<img src="${brand.logo}" alt="">` : ''}${escapeHtml(brand.name)}</a></div></header>
 <main class="wrap"><h1>${title}</h1>${body}</main>
-<footer class="wrap" style="padding-bottom:1.5rem;color:var(--muted);font-size:.85rem">Software by Mad Mallard Solutions</footer>
+<footer class="wrap" style="padding-bottom:1.5rem;color:var(--muted);font-size:.85rem">${brand.supportEmail ? `<p>Support: <a href="mailto:${escapeHtml(brand.supportEmail)}">${escapeHtml(brand.supportEmail)}</a></p>` : ''}Software by Mad Mallard Solutions</footer>
 </body>
 </html>`;
 

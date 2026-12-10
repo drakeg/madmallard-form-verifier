@@ -33,6 +33,11 @@ Open `evidence/report.html` for a single file with embedded screenshots. Open `e
 
 Edit a copy of `brand.json` with your product name, primary and header colors. Both containers read the same profile at startup. The default is Form Verifier with a small Mad Mallard Solutions footer credit. The report title and all browser screenshots use the configured name; HTML and PDF also use the primary color. Choose dark six-digit hex colors with at least 4.5:1 contrast against white.
 
+Optional profile fields:
+
+- `logo` and `favicon`: PNG data URLs (up to 256 KiB decoded, at most 1024 × 1024 pixels). If the favicon is omitted, use the logo. The logo appears in the app, screenshots, HTML and PDF reports. Encode a local PNG using `node -e "console.log('data:image/png;base64,'+require('fs').readFileSync('logo.png').toString('base64'))"` and paste the output into the JSON field.
+- `supportEmail`: a plain support email address displayed in the app footer and reports.
+
 Use `BRAND_FILE=./customer-brand.json` before both Compose commands to load a custom profile. Restart the demo after modifying the file. Keep the license and upstream notices in distributed packages.
 
 ## Agency pilot

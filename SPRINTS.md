@@ -11,4 +11,4 @@ Use the [pilot run sheet](PILOT.md) to capture scope, the five-submission allowa
 
 ## Sprint 2 · White-label delivery
 
-Acceptance: one profile supplies the app and evidence reports, with an alternative profile exercised in CI. Follow up with logo, favicon and administrative configuration.
+Acceptance: one profile supplies the app and evidence reports, with an alternative profile exercised in CI. The shared profile includes optional embedded PNG logo, favicon and support email. Administrative configuration remains next.
