@@ -22,6 +22,12 @@ try {
       await layout.setViewportSize({width, height: 900});
       await layout.goto(base);
       assert.equal(await layout.locator('header a').textContent(), brand.name);
+      assert.equal(await layout.locator('header img').count(), brand.logo ? 1 : 0);
+      if (brand.logo) assert.ok(await layout.locator('header img').evaluate(image => image.complete && image.naturalWidth > 0));
+      assert.equal(await layout.locator('link[rel=icon]').count(), brand.favicon ? 1 : 0);
+      if (brand.favicon) assert.equal(await layout.locator('link[rel=icon]').getAttribute('href'), brand.favicon);
+      assert.equal(await layout.locator('footer a').count(), brand.supportEmail ? 1 : 0);
+      if (brand.supportEmail) assert.equal(await layout.locator('footer a').getAttribute('href'), 'mailto:' + brand.supportEmail);
       assert.equal(await layout.title(), 'Quote form demo | ' + brand.name);
       assert.equal(await layout.locator('header').evaluate(el => getComputedStyle(el).backgroundColor),
         'rgb(' + brand.header.slice(1).match(/../g).map(c => parseInt(c, 16)).join(', ') + ')');
@@ -116,6 +122,7 @@ try {
     '| --- | --- | --- | --- | --- |', ...rows.map(({name, id, observation, receipt, images}) =>
       `| ${name} | ${id} | ${observation} | ${receipt} | ${images.map((file, index) => `[${index ? 'Receipt' : 'Browser'}](${file})`).join(' · ')} |`), '',
     note,
+    ...(brand.supportEmail ? ['', 'Support: ' + escapeHtml(brand.supportEmail)] : []),
     '',
   ].join('\n'));
   const sections = await Promise.all(rows.map(async ({name, id, observation, receipt, images}) => {
@@ -140,14 +147,16 @@ section{border-top:1px solid #ccd8d8;margin:1.5rem 0;padding-top:.5rem}
 dt{font-weight:700} dd{margin:0 0 .5rem;overflow-wrap:anywhere}
 .evidence{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))}
 figure{margin:0;break-inside:avoid} img{display:block;max-width:100%;max-height:25rem;border:1px solid #ccd8d8}
+ .brand-logo{display:inline-block;max-width:7rem;max-height:3rem;vertical-align:middle;border:0;margin-right:.65rem}
 figcaption{margin-top:.3rem} @media print{body{margin:0;padding:0}section{break-inside:avoid}}
 </style>
 </head>
-<body><main><p style="font-weight:700;color:${brand.primary}">${escapeHtml(brand.name)}</p><h1>Synthetic quote form verification</h1>
+<body><main><p style="font-weight:700;color:${brand.primary}">${brand.logo ? `<img class="brand-logo" src="${brand.logo}" alt="">` : '' }${escapeHtml(brand.name)}</p><h1>Synthetic quote form verification</h1>
 <p>These results show delivery behavior in the demo receipt store.</p>
 <p>Generated <time datetime="${new Date().toISOString()}">${new Date().toUTCString()}</time></p>
 ${sections.join('')}
 <h2>Follow-up</h2><p>${note}</p>
+${brand.supportEmail ? `<p>Support: ${escapeHtml(brand.supportEmail)}</p>` : ''}
 </main></body></html>`);
   const reportPage = await browser.newPage();
   try {
@@ -155,9 +164,12 @@ ${sections.join('')}
     assert.equal(await reportPage.locator('section').count(), 3);
     assert.equal(await reportPage.title(), 'Synthetic quote form verification | ' + brand.name);
     assert.equal(await reportPage.locator('main > p').first().textContent(), brand.name);
-    const decoded = await reportPage.locator('img').evaluateAll(images =>
+    const decoded = await reportPage.locator('figure img').evaluateAll(images =>
       images.filter(image => image.complete && image.naturalWidth > 0).length);
     assert.equal(decoded, 5);
+    assert.equal(await reportPage.locator('.brand-logo').count(), brand.logo ? 1 : 0);
+    if (brand.logo) assert.ok(await reportPage.locator('.brand-logo').evaluate(image => image.complete && image.naturalWidth > 0));
+    if (brand.supportEmail) assert.ok((await reportPage.locator('main').textContent()).includes(brand.supportEmail));
     const pdf = await reportPage.pdf({
       path: new URL('report.pdf', evidence).pathname,
       format: 'A4',

@@ -17,10 +17,45 @@ function darkColor(value, key) {
   return value;
 }
 
+function pngData(value, key) {
+  if (value == null || value === '') return '';
+  const prefix = 'data:image/png;base64,';
+  if (typeof value !== 'string' || !value.startsWith(prefix) || value.length > 350000) {
+    throw new Error(key + ' must be a PNG data URL of at most 256 KiB');
+  }
+  const encoded = value.slice(prefix.length);
+  const bytes = Buffer.from(encoded, 'base64');
+  if (bytes.length < 33 || bytes.length > 262144 || bytes.toString('base64') !== encoded ||
+      !bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) ||
+      bytes.readUInt32BE(8) !== 13 || bytes.toString('ascii', 12, 16) !== 'IHDR') {
+    throw new Error(key + ' must contain a valid PNG header and canonical base64');
+  }
+  const width = bytes.readUInt32BE(16);
+  const height = bytes.readUInt32BE(20);
+  if (!width || !height || width > 1024 || height > 1024) {
+    throw new Error(key + ' dimensions must be between 1 and 1024 pixels');
+  }
+  return value;
+}
+
+function supportEmail(value) {
+  if (value == null || value === '') return '';
+  if (typeof value !== 'string' || value.length > 254 ||
+      !/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(value)) {
+    throw new Error('supportEmail must be a plain email address');
+  }
+  return value;
+}
+
+const logo = pngData(config.logo, 'logo');
+
 export const brand = Object.freeze({
   name: config.name.trim(),
   primary: darkColor(config.primary, 'primary'),
   header: darkColor(config.header, 'header'),
+  logo,
+  favicon: pngData(config.favicon, 'favicon') || logo,
+  supportEmail: supportEmail(config.supportEmail),
 });
 
 export function escapeHtml(value) {
