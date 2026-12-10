@@ -18,3 +18,5 @@ Verification generates a ready-to-share PDF alongside the HTML and Markdown repo
 Shared white-label name and colors for the demo and evidence reports.
 
 Optional self-contained brand logo, favicon and support contact in the shared profile.
+
+Owner onboarding with a one-time setup code, hashed credentials and persistent SQLite sessions.

@@ -54,7 +54,7 @@ button:hover,.button:hover{background:var(--accent);filter:brightness(.88);color
 </body>
 </html>`;
 
-const form = id => page('Quote form demo', `
+const form = (id, adminEnabled) => page('Quote form demo', `
 <p class="intro">Send a synthetic quote request, then check whether its test ID reached the demo receipt store.</p>
 <div class="panels">
 <section class="panel" aria-labelledby="submission-heading">
@@ -78,19 +78,29 @@ const form = id => page('Quote form demo', `
     <button>Check receipt</button>
   </form>
 </section>
-</div>`);
+</div>
+${adminEnabled ? '<p><a href="/admin">Owner administration</a></p>' : ''}`);
 
 const result = (title, status, kind, details, action = '<a class="button" href="/">Back to demo</a>') =>
   page(title, `<section class="panel result"><span class="status ${kind}">${status}</span>${details}${action}</section>`);
 
 const validId = /^[a-f0-9-]{36}$/;
 
-export function createDemo() {
+export function createDemo({ownerHandler} = {}) {
   const receipts = new Map();
   return createServer(async (req, res) => {
     const url = new URL(req.url, 'http://demo.invalid');
+    if (ownerHandler) {
+      try {
+        if (await ownerHandler(req, res, url)) return;
+      } catch {
+        if (!res.headersSent) res.writeHead(500, {'Cache-Control': 'no-store'}).end('Administration unavailable');
+        else res.end();
+        return;
+      }
+    }
     const send = (status, html) => res.writeHead(status, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'}).end(html);
-    if (req.method === 'GET' && url.pathname === '/') return send(200, form(randomUUID()));
+    if (req.method === 'GET' && url.pathname === '/') return send(200, form(randomUUID(), Boolean(ownerHandler)));
     if (req.method === 'GET' && url.pathname === '/receipt') {
       const id = url.searchParams.get('id');
       if (receipts.has(id)) return send(200, result('Receipt found', 'Delivery confirmed', 'confirmed', `<p>The demo receipt store contains test ID <code>${id}</code>.</p>`));
@@ -117,5 +127,9 @@ export function createDemo() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  createDemo().listen(Number(process.env.PORT || 8098), process.env.HOST || '127.0.0.1');
+  const { createOwnerStore, ownerRoutes } = await import('./owner.mjs');
+  const owner = createOwnerStore(process.env.OWNER_DB_PATH || './data/owner.sqlite');
+  if (owner.setupToken) console.log('One-time owner setup code: ' + owner.setupToken);
+  createDemo({ownerHandler: ownerRoutes(owner, page, {secureCookie: process.env.ADMIN_SECURE_COOKIE === '1'})})
+    .listen(Number(process.env.PORT || 8098), process.env.HOST || '127.0.0.1');
 }

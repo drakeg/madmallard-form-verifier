@@ -4,10 +4,13 @@ services:
       context: .
       target: demo
     init: true
+    environment:
+      ADMIN_SECURE_COOKIE: "${ADMIN_SECURE_COOKIE:-0}"
     ports:
       - "${DEMO_BIND:-0.0.0.0}:${DEMO_PORT:-8098}:8098"
     volumes:
       - ${BRAND_FILE:-./brand.json}:/app/brand.json:ro
+      - owner-data:/app/data
   verify:
     build:
       context: .
@@ -19,3 +22,6 @@ services:
     volumes:
       - ${EVIDENCE_DIR:-./evidence}:/app/evidence
       - ${BRAND_FILE:-./brand.json}:/app/brand.json:ro
+
+volumes:
+  owner-data:
