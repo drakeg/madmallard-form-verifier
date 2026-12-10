@@ -12,6 +12,8 @@ jobs:
           docker compose up --build -d demo
           curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 \
             http://127.0.0.1:8098/ | grep -F '<h1>Quote form demo</h1>'
+      - name: Verify owner authentication
+        run: docker compose exec -T demo node --test owner.test.mjs
       - run: mkdir -p evidence
       - run: DEMO_UID=$(id -u) DEMO_GID=$(id -g) docker compose run --build --rm verify
       - name: Verify a second brand
