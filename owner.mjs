@@ -70,7 +70,7 @@ function readCookie(req) {
   return (req.headers.cookie || '').match(/(?:^|;\s*)fv_owner=([a-f0-9]{64})(?:;|$)/)?.[1] || '';
 }
 
-async function readForm(req, limit = 8192) {
+async function readForm(req, limit = 8192, allowMultipart = false) {
   let size = 0;
   const chunks = [];
   for await (const chunk of req) {
@@ -78,7 +78,28 @@ async function readForm(req, limit = 8192) {
     if (size > limit) return null;
     chunks.push(chunk);
   }
-  return new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+  const body = Buffer.concat(chunks);
+  const type = req.headers['content-type'] || '';
+  if (allowMultipart && /^multipart\/form-data(?:;|$)/i.test(type)) {
+    return new Response(body, {headers: {'Content-Type': type}}).formData();
+  }
+  return new URLSearchParams(body.toString('utf8'));
+}
+
+async function imageField(fields, key, previous) {
+  const upload = fields.get(key + 'File');
+  const remove = fields.get('remove' + key[0].toUpperCase() + key.slice(1)) === 'on';
+  if (upload instanceof File && upload.name) {
+    if (remove) throw new Error('Choose either a replacement or removal for ' + key);
+    if (upload.type !== 'image/png' || upload.size > 262144 || upload.size === 0) {
+      throw new Error(key + ' must be a PNG of at most 256 KiB');
+    }
+    return 'data:image/png;base64,' + Buffer.from(await upload.arrayBuffer()).toString('base64');
+  }
+  if (remove) return '';
+  const legacy = fields.get(key);
+  if (legacy !== null) return legacy;
+  return previous;
 }
 
 export function ownerRoutes(store, page, {secureCookie = false} = {}) {
@@ -110,14 +131,19 @@ export function ownerRoutes(store, page, {secureCookie = false} = {}) {
       return true;
     }
     const editor = () => `<section class="panel result"><h2>Owner signed in</h2>
-      <form method="post" action="/admin/branding">
+      <form method="post" action="/admin/branding" enctype="multipart/form-data">
         <label for="brand-name">Product name</label><input id="brand-name" name="name" value="${escapeHtml(brand.name)}" required maxlength="80">
         <label for="brand-primary">Primary color</label><input id="brand-primary" name="primary" type="color" value="${brand.primary}" required>
         <label for="brand-header">Header color</label><input id="brand-header" name="header" type="color" value="${brand.header}" required>
         <label for="brand-support">Support email</label><input id="brand-support" name="supportEmail" type="email" value="${escapeHtml(brand.supportEmail)}" maxlength="254">
-        <details><summary>Logo and favicon (PNG data URLs)</summary>
-        <label for="brand-logo">Logo</label><textarea id="brand-logo" name="logo" maxlength="350000" rows="3">${escapeHtml(brand.logo)}</textarea>
-        <label for="brand-favicon">Favicon (optional)</label><textarea id="brand-favicon" name="favicon" maxlength="350000" rows="3">${escapeHtml(brand.favicon === brand.logo ? '' : brand.favicon)}</textarea></details>
+        <details open><summary>Logo and favicon</summary>
+        <p>PNG, up to 256 KiB and 1024 × 1024 pixels. Leave blank to keep the current image.</p>
+        ${brand.logo ? `<p><img src="${brand.logo}" alt="Current logo" style="max-width:8rem;max-height:4rem"></p>` : ''}
+        <label for="brand-logo">Upload logo</label><input id="brand-logo" name="logoFile" type="file" accept="image/png">
+        <label><input type="checkbox" name="removeLogo" style="display:inline;width:auto;min-height:auto"> Remove logo</label>
+        ${brand.favicon && brand.favicon !== brand.logo ? `<p><img src="${brand.favicon}" alt="Current favicon" style="width:2rem;height:2rem;object-fit:contain"></p>` : ''}
+        <label for="brand-favicon">Upload favicon (optional)</label><input id="brand-favicon" name="faviconFile" type="file" accept="image/png">
+        <label><input type="checkbox" name="removeFavicon" style="display:inline;width:auto;min-height:auto"> Use logo as favicon</label></details>
         <p>Colors must have at least 4.5:1 contrast against white.</p>
         <button>Save branding</button>
       </form>
@@ -139,17 +165,26 @@ export function ownerRoutes(store, page, {secureCookie = false} = {}) {
     }
     if (url.pathname === '/admin/branding') {
       if (!store.valid(current)) return send(403, 'Sign-in required', '<a href="/admin">Sign in</a>');
-      const fields = await readForm(req, 2200000);
+      let fields;
+      try {
+        fields = await readForm(req, 2200000, true);
+      } catch {
+        return send(400, 'Invalid branding', '<p>Unable to read the uploaded form.</p>' + editor());
+      }
       if (!fields) return send(413, 'Request too large', '');
       if (!store.valid(current)) return send(403, 'Sign-in required', '<a href="/admin">Sign in</a>');
-      const profile = Object.fromEntries(['name', 'primary', 'header', 'supportEmail', 'logo', 'favicon']
-        .map(key => [key, fields.get(key) || '']));
       let validated;
       try {
+        const previous = brand;
+        const profile = Object.fromEntries(['name', 'primary', 'header', 'supportEmail']
+          .map(key => [key, fields.get(key) || '']));
+        profile.logo = await imageField(fields, 'logo', previous.logo);
+        profile.favicon = await imageField(fields, 'favicon', previous.favicon === previous.logo ? '' : previous.favicon);
         validated = validateBrand(profile);
       } catch (error) {
         return send(400, 'Invalid branding', '<p>' + escapeHtml(error.message) + '</p>' + editor());
       }
+      if (!store.valid(current)) return send(403, 'Sign-in required', '<a href="/admin">Sign in</a>');
       setBrand(store.saveBrand(validated));
       redirect(res, '/admin');
       return true;

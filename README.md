@@ -37,7 +37,7 @@ The owner page supports sign-in, sign-out, and editing the installation’s bran
 
 ## White-label configuration
 
-Use the owner administration GUI to edit the running demo's name, colors, logo, favicon and support email. The standalone runner can use the exported profile. You can also edit a copy of `brand.json` for initial deployment. The default is Form Verifier with a small Mad Mallard Solutions footer credit. The report title and all browser screenshots use the configured name; HTML and PDF also use the primary color. Choose dark six-digit hex colors with at least 4.5:1 contrast against white.
+Use the owner administration GUI to edit the running demo's name, colors and support email, and upload PNG files directly as the logo and favicon. Leave the file inputs blank to keep their current images, or select the removal options to clear the logo or use it as the favicon. The standalone runner can use the exported profile. You can also edit a copy of `brand.json` for initial deployment. The default is Form Verifier with a small Mad Mallard Solutions footer credit. The report title and all browser screenshots use the configured name; HTML and PDF also use the primary color. Choose dark six-digit hex colors with at least 4.5:1 contrast against white.
 
 Optional profile fields:
 
