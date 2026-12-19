@@ -22,3 +22,5 @@ Optional self-contained brand logo, favicon and support contact in the shared pr
 Owner onboarding with a one-time setup code, hashed credentials and persistent SQLite sessions.
 
 Authenticated branding editor with validated, persistent settings and downloadable report profile.
+
+Direct owner-only PNG uploads with preservation, replacement, and removal options.
